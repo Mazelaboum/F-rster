@@ -355,7 +355,8 @@ const NT=12;
 
 const rnd=n=>Math.floor(Math.random()*n);
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
-function mkCodes(){const used=new Set(),c={};ALLFIG.forEach(f=>{let x;do{x=String(1000+rnd(9000))}while(used.has(x));used.add(x);c[f.id]=x});return c}
+const FIXCODES={ohan:'2701',gemuese:'2702',schawo:'2703',smiddle:'2704',widdu:'2705',maze:'2706',flexi:'2707',sugar:'2708'};
+function mkCodes(){return{...FIXCODES}}
 const DEFPW='Förster2027';
 const INIT=()=>({gen:Date.now(),mpw:DEFPW,phase:'start',wi:0,pi:0,present:{},alive:[],turn:0,teeth:[],bad:0,out:[],snapped:false,lastOut:null,round:0,picks:{},pturn:0,codes:mkCodes(),v:Date.now()});
 const STXT={start:n=>`${n} ist gegessen, nun seid ehrlich und klar: Wie viele Sterne verdient diese Schar?`,win:n=>`Die Sterne sind gezählt, der Sieger steht fest: Team ${n}, ihr seid die Besten im Nest!`};
@@ -423,7 +424,7 @@ function pick(s,t){
 // ---------- Speicher ----------
 function localStore(){
  let st;try{st=JSON.parse(localStorage.getItem('foerster27')||'null')}catch(e){}
- if(st&&st.phase==='stars')st.phase='spiele';if(!st||!st.codes||!PH.includes(st.phase))st=INIT();const fns=new Set();let bc=null;
+ if(st&&st.phase==='stars')st.phase='spiele';if(!st||!st.codes||!PH.includes(st.phase))st=INIT();st={...st,codes:mkCodes()};const fns=new Set();let bc=null;
  const emit=()=>fns.forEach(f=>f(st));
  try{bc=new BroadcastChannel('foerster27');bc.onmessage=e=>{st=e.data;emit()}}catch(e){}
  return{kind:'local',get:()=>st,on(f){fns.add(f);f(st)},
@@ -453,7 +454,7 @@ function dbStore(db){
  db.collection('votes').onSnapshot(q=>{const m={};q.docs.forEach(d=>{const v=d.data();if(v&&v.c&&v.f){(m[v.c]=m[v.c]||{})[v.f]=v.n}});votes=m;emit()},e=>console.warn(e));
  const emit=()=>fns.forEach(f=>f(cur()));
  db.collection('login').onSnapshot(q=>{const m={};q.docs.forEach(d=>{const v=d.data();if(v&&v.f)m[v.f]=1});logged=m;emit()},e=>console.warn(e));
- ref.onSnapshot(s=>{if(s.exists){const d=s.data();if(d&&d.phase==='stars')d.phase='spiele';if(!PH.includes(d.phase)||!d.codes)st=st||INIT();else if(!st||!d.v||d.v>=(st.v||0)){st={...INIT(),...d}}}else if(!s.metadata?.fromCache)st=st||INIT();emit()},e=>console.warn(e));
+ ref.onSnapshot(s=>{if(s.exists){const d=s.data();if(d&&d.phase==='stars')d.phase='spiele';if(!PH.includes(d.phase)||!d.codes)st=st||INIT();else if(!st||!d.v||d.v>=(st.v||0)){st={...INIT(),...d,codes:mkCodes()}}}else if(!s.metadata?.fromCache)st=st||INIT();emit()},e=>console.warn(e));
  return{kind:'db',get:cur,on(f){fns.add(f);f(cur())},
   async set(s){s={...s,v:Date.now()};delete s.logged;delete s.votes;delete s.ans;st=s;emit();await ref.set(s)},
   async login(f){logged={...logged,[f]:1};emit();await db.doc('login/'+f).set({f,at:Date.now()})},
@@ -969,7 +970,7 @@ function settingsView(s,c){
  <p class="note" style="margin-top:12px">Verfremdung deiner Stimme:</p><div class="grid">${[['.93','Leicht'],['.86','Mittel'],['.79','Stark']].map(([v,n])=>B('pitch',(Math.abs(PITCH-v)<.001?'✓ ':'')+n,v,Math.abs(PITCH-v)<.001?'':'ghost')).join('')}</div></div>
  <div><h3 style="font:700 17px Inter">Gewichtung Gesamtrangliste</h3><p class="note">Faktor pro Spiel. Empfehlung: Essen ×2, Bierpong ×1,5, Stadt Land Fluss, Schätzfrage, Quiz, Flunkerei, Bierdeckel-Flip und -Turm, Kaffeerahm-Flip, Tipp-Duell, Wer bin ich?, Eichel-Jagd ×1, Wer würde am ehesten, Mehrheit gewinnt und Krokodil ×0,5 (viel Zufall).</p>${['essen',...RANKED.slice(1)].map(id=>`<div class="crow"><span>${esc(id==='essen'?'Essen':gname(id))}</span><span class="rbtns">${WSTEPS.map(w=>`<button class="wbtn${wOf(s,id)===w?' on':''}" data-a="setw" data-v="${id}|${w}">${w?String(w).replace('.',','):'0'}</button>`).join('')}</span></div>`).join('')}</div>
  <div><h3 style="font:700 17px Inter">Springen zu</h3><div class="grid">${PH.map(p=>B('jump',PHN[p],p,'ghost')).join('')}</div></div>
- <div><h3 style="font:700 17px Inter">Alles zurücksetzen</h3><p class="note">Setzt alles zurück und vergibt neue Codes. Alle Spieler müssen sich danach mit dem neuen Code einloggen. «Spiel neu beginnen» oben behält die Codes, meldet aber alle ab.</p>${B('reset',c.armed?'Ja, wirklich alles zurücksetzen':'Alles zurücksetzen',null,c.armed?'wine':'')}</div>
+ <div><h3 style="font:700 17px Inter">Alles zurücksetzen</h3><p class="note">Setzt alles zurück. Die Codes bleiben fest (2701 bis 2708), alle Spieler müssen sich danach aber neu einloggen. «Spiel neu beginnen» oben behält die Codes, meldet aber alle ab.</p>${B('reset',c.armed?'Ja, wirklich alles zurücksetzen':'Alles zurücksetzen',null,c.armed?'wine':'')}</div>
  <p class="note">${c.store.kind==='db'?'Gemeinsamer Speicher verbunden: Handys sehen diesen Stand.':'Ohne gemeinsamen Speicher: der Stand gilt nur in diesem Browser.'}</p></div></div>`;
 }
 
