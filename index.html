@@ -1195,14 +1195,15 @@ function mount(store,el){
 
 const app=document.getElementById('app');
 // Firebase für die Web-App (GitHub Pages). Leer lassen = nur dieses Gerät.
-const FIREBASE_CONFIG=null;
+const FIREBASE_CONFIG={apiKey:"AIzaSyAarQxS5ZGwYGAhJNCuOdzzA6vpU3cfk-k",authDomain:"foerster-79e4e.firebaseapp.com",projectId:"foerster-79e4e",storageBucket:"foerster-79e4e.firebasestorage.app",messagingSenderId:"251622159156",appId:"1:251622159156:web:0d0c7654f75f1adfe96b61"};
 function loadJs(u){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=u;s.onload=res;s.onerror=()=>rej(new Error('load '+u));document.head.appendChild(s)})}
 async function firebaseDb(){
  const V='10.14.1',B='https://www.gstatic.com/firebasejs/'+V+'/';
  await loadJs(B+'firebase-app-compat.js');await loadJs(B+'firebase-auth-compat.js');await loadJs(B+'firebase-firestore-compat.js');
  const app=firebase.apps.length?firebase.app():firebase.initializeApp(FIREBASE_CONFIG);
  await firebase.auth(app).signInAnonymously();
- return firebase.firestore(app);
+ const fs=firebase.firestore(app);try{fs.settings({ignoreUndefinedProperties:true,merge:true})}catch(e){}
+ return fs;
 }
 async function getStore(){
  let db=null;
