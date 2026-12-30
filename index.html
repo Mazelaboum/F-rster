@@ -992,7 +992,8 @@ function phoneView(s,c){
   else if(mine)body=`<div class="big">Danke!</div><p class="lead">Du hast ${tm(vc).n} ${mine} ${mine>1?'Sterne':'Stern'} gegeben. Das iPad zeigt gleich das Ergebnis.</p>${starsHTML(mine)}`;
   else body=`<div class="big">Wie war der ${tm(vc).n}?</div><p class="lead">Tipp auf die Sterne. 5 heisst grossartig.</p><div class="rbtns" style="justify-content:center">${[1,2,3,4,5].map(n=>`<button class="starbtn big" data-a="vote" data-v="${vc}|${n}" aria-label="${n} Sterne">★<small>${n}</small></button>`).join('')}</div>`}
  else if(s.phase==='spiele'&&gamePhone(s,me))body=gamePhone(s,me);
- else if((s.phase==='codes'||s.phase==='spiele')&&s.picks[me])body=sheet(s.picks[me],me,s);
+ else if((s.phase==='wahl'||s.phase==='codes'||s.phase==='spiele')&&(s.picks||{})[me])body=`${s.phase==='wahl'?`<div class="big">Dein Gang: ${esc(tm(s.picks[me]).n)}</div>`:''}`+sheet(s.picks[me],me,s);
+ else if(s.phase==='wahl')body=`<div class="big">Hallo ${esc(fn(me))}</div><p class="lead">Die Gänge werden gerade gewählt. Sobald du an der Reihe warst, erscheint hier dein Team mit Rezepten.</p>`;
  else body=`<div class="big">Hallo ${esc(fn(me))}</div><p class="lead">${s.phase==='start'?'Du bist eingeloggt. Gleich geht es los.':s.phase==='call'?'Du bist eingeloggt. Schau aufs iPad, bis alle da sind.':'Der Förster ist noch nicht so weit. Sobald die Gänge gewählt sind, siehst du hier dein Team.'}</p>`;}
  return`<div class="view"><div class="bar"><b>${me?esc(fn(me)):'Der Förster'}</b>${me&&c.store?B('logout','Abmelden',null,'ghost'):''}</div><div class="stage">${body}</div></div>`;
 }
