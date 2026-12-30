@@ -201,7 +201,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--foam);outline-o
 .wterm{font:400 clamp(40px,11vw,100px)/1.05 Rye,serif;color:var(--foam);text-align:center;overflow-wrap:normal;word-break:normal;hyphens:auto}.wterm.long{font-size:clamp(28px,7.5vw,64px)}
 .wbtns{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}.wbtns button{min-height:90px;font-size:24px}.wok{background:var(--green)!important;color:#fff!important}
 .hubh{font:400 clamp(24px,4vh,34px)/1 Rye,serif;color:var(--beer)}.hub{gap:8px}.hub .htile{padding:8px 10px;gap:2px}.hub .htile h3{font-size:clamp(15px,2.2vh,20px)}.hub .tmini,.hub .meta{font-size:12px}.hub .tmini li:nth-child(3){display:none}@media (orientation:landscape) and (min-width:900px){.hub .total{grid-row:1/span 4}}.hub .htile button{min-height:34px}
-.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:70;background:var(--foam);color:#2a1406;padding:12px 20px;border-radius:999px;font-weight:700;z-index:70}
+.applink.small{font-size:14px;opacity:.8}.linkbox .qr{flex:none}.linkbox .qr img,.linkbox .qr canvas{display:block;border-radius:10px;border:6px solid #fff3d6}.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:70;background:var(--foam);color:#2a1406;padding:12px 20px;border-radius:999px;font-weight:700;z-index:70}
 </style>
 <style>
 .croc{width:min(760px,96vw);height:auto;touch-action:manipulation}
@@ -904,7 +904,7 @@ function masterBody(s){
   case'start':return`<svg class="hero" viewBox="0 0 460 230" aria-hidden="true">${heroSVG()}</svg><div class="big gold">Der Förster 2027</div><p class="lead">Alles bereit? Stellt den Ton laut. Sobald du tippst, meldet sich der Förster.</p>${B('begin','Spiel beginnen','','huge')}`;
   case'call':{const L=s.logged||{},n=FIG.filter(f=>L[f.id]).length;
    return`<div class="call">${CALL}</div>
-   <div class="linkbox"><div><div class="note">Auf dem Handy öffnen und mit dem Code auf eurer Karte einloggen:</div><div class="applink">${esc(appUrl(s).replace(/^https?:\/\//,''))}</div>${s.applink?'':'<div class="note">Platzhalter: Der richtige Link wird bei der Veröffentlichung eingetragen.</div>'}</div>${s.applink?`<div class="qr" data-qr="${esc(s.applink)}"></div>`:''}</div>
+   <div class="linkbox">${hasUrl(s)?`<div class="qr" data-qr="${esc(appUrl(s))}"></div>`:''}<div><div class="note">${hasUrl(s)?'QR-Code mit der Handykamera scannen und mit dem Code auf eurer Karte einloggen.':'Auf dem Handy öffnen und mit dem Code auf eurer Karte einloggen:'}</div><div class="applink${hasUrl(s)?' small':''}">${esc(appUrl(s).replace(/^https?:\/\//,''))}</div>${hasUrl(s)?'':'<div class="note">Platzhalter: Der richtige Link wird bei der Veröffentlichung eingetragen.</div>'}</div></div>
    <p class="lead">${n} von ${NP()} sind da. Wer kein Handy hat, tippt hier auf seine Karte.</p>
    <div class="figs">${FIG.map((f,i)=>`<button class="fig${L[f.id]?' on':''}" data-a="toggle" data-v="${f.id}" aria-pressed="${L[f.id]?'true':'false'}"><span class="frow">${ICONS[ALLFIG.indexOf(f)%ICONS.length]}<span class="fn">${esc(f.n)}</span></span><span class="fcode" aria-label="Code">${esc(s.codes[f.id])}</span><span class="tag">${L[f.id]?'ist da':'fehlt noch'}</span></button>`).join('')}</div>
    ${n<NP()?`<button class="huge" disabled>Weiter (${n}/${NP()})</button><p class="note callnote">Zum Testen geht es unten mit «Weiter» trotzdem.</p>`:B('next','Alle da: Weiter','','huge')}`}
@@ -944,8 +944,9 @@ function masterView(s,c){
  <div class="stage">${masterBody(s)}</div>
  <div class="nav">${B('prev','Zurück',null,'ghost')}<span class="lbl">${i+1}/${PH.length} · ${PHN[s.phase]}${speech(s)[1]?' '+B('replay','Nochmals vorlesen',null,'ghost mini'):''}</span>${B('next','Weiter')}</div></div>`;
 }
-const LINK_PLACEHOLDER='https://mazelaboum.github.io/F-rster/';
-const appUrl=s=>(s&&s.applink)||LINK_PLACEHOLDER;
+const LINK_PLACEHOLDER='https://LINK-FOLGT.github.io/foerster';
+const appUrl=s=>(s&&s.applink)||(/github\.io$/.test(location.hostname)?location.origin+location.pathname:LINK_PLACEHOLDER);
+const hasUrl=s=>appUrl(s)!==LINK_PLACEHOLDER;
 const waLink=(f,s)=>'https://wa.me/?text='+encodeURIComponent(`Hier spricht der Förster. ${f.n}, dein Code lautet ${s.codes[f.id]}. Öffne die App und logg dich mit dem Code ein: ${appUrl(s)}`);
 function proxyView(s,c){const t=c.proxyC,v=(s.votes||{})[t]||{};
  return`<div class="overlay"><div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2>Stimmen für ${tm(t).n}</h2>${B('proxyclose','Fertig',null,'ghost')}</div><p class="note">Für alle ohne Handy: Sterne antippen.</p>
@@ -983,7 +984,7 @@ function sheet(t,me,s){
 function phoneView(s,c){
  const me=Object.keys(s.codes||{}).find(f=>s.codes[f]===c.code);let body;
  if(!me)body=`<div class="big">Dein Code</div><p class="lead">Logg dich mit dem Code ein, den dir der Förster per WhatsApp geschickt hat.</p><form data-f="code" style="display:grid;gap:12px;justify-items:center;width:100%"><input id="codein" class="codein" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="Code">${c.code?'<div class="note">Dieser Code passt nicht.</div>':''}<button>Einloggen</button></form>`;
- else if((s.off||{})[me])body=`<div class="big">Hallo ${esc(fn(me))}</div><p class="lead">Du bist heute nicht als Mitspieler eingetragen. Falls doch, sag es dem Master-iPad.</p>`;
+ else if((s.off||{})[me]){if(c.store&&!(s.logged||{})[me]&&c.loginFor!==me){c.loginFor=me;queueMicrotask(()=>c.store.login(me).catch(e=>{c.loginFor=null;console.warn(e)}))}body=`<div class="big">Hallo ${esc(fn(me))}</div><p class="lead">Du bist heute nicht als Mitspieler eingetragen. Du bist eingeloggt, das iPad nimmt dich gleich wieder auf.</p>`}
  else{if(c.store&&!(s.logged||{})[me]&&c.loginFor!==me){c.loginFor=me;queueMicrotask(()=>c.store.login(me).catch(e=>{c.loginFor=null;console.warn(e)}))}
  if(s.vote&&s.vote.open){const vc=s.vote.c,mine=((s.votes||{})[vc]||{})[me];
   if((s.picks||{})[me]===vc)body=`<div class="big">Euer Gang wird bewertet</div><p class="lead">Die anderen vergeben jetzt Sterne für ${tm(vc).n}. Daumen drücken!</p>`;
@@ -1027,12 +1028,13 @@ function recView(s,c){
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}
 function render(c){
  const s=c.store.get();syncFig(s);
+ if(c.role==='master'&&s.off&&s.logged){const back=Object.keys(s.off).filter(f=>s.off[f]&&s.logged[f]);if(back.length){const off={...s.off};back.forEach(f=>delete off[f]);c.store.set({...s,off}).catch(()=>{});toast(back.map(fn).join(', ')+' hat sich eingeloggt und ist wieder dabei');return}}
  if(typeof s.pitch==='number')PITCH=s.pitch;
  if(c.code&&s.gen&&c.gen&&c.gen!==s.gen&&!(okpw(savedPw(c),s.mpw)&&savedPw(c))){c.code='';c.gen=0;c.loginFor=null;try{localStorage.removeItem('foerster-code');localStorage.removeItem('foerster-gen')}catch(e){}}
  c.role=okpw(savedPw(c),s.mpw)&&savedPw(c)?'master':myFig(s,c)?'phone':'login';
  const html=c.role==='master'?masterView(s,c)+(c.settings?settingsView(s,c):c.proxyC?proxyView(s,c):''):c.role==='phone'?phoneView(s,c):loginView(c);
  if(html===c.last)return;c.last=html;c.el.innerHTML=html;
- c.el.querySelectorAll('[data-qr]').forEach(q=>{try{if(window.QRCode)new QRCode(q,{text:q.dataset.qr,width:132,height:132,colorDark:'#170c0a',colorLight:'#fff3d6'})}catch(e){}});
+ c.el.querySelectorAll('[data-qr]').forEach(q=>{try{if(window.QRCode)new QRCode(q,{text:q.dataset.qr,width:170,height:170,colorDark:'#170c0a',colorLight:'#fff3d6'})}catch(e){}});
  if(c.role==='master'&&s.vote&&s.vote.open){const T=tally(s,s.vote.c);if(T.need&&T.got>=T.need&&!c.closing){c.closing=true;const vc=s.vote.c;setTimeout(()=>{c.closing=false;const s2=c.store.get();if(s2.vote&&s2.vote.open&&s2.vote.c===vc)act(c,'closevote',vc)},1200)}}
  if(c.role==='master'&&s.phase==='spiele'&&s.g&&s.g.id==='finto'&&(s.g.step==='write'||s.g.step==='pick')){const kk=s.g.k+s.g.step,n=Object.keys(ansOf(s,s.g.k+(s.g.step==='write'?'w':'p'))).length;if(n>=FIG.length&&c.revealing!==kk){c.revealing=kk;setTimeout(()=>{const s2=c.store.get();if(s2.g&&s2.g.k+s2.g.step===kk)act(c,s2.g.step==='write'?'fshow':'freveal')},1200)}}
  if(c.role==='master'&&s.phase==='spiele'&&s.g&&s.g.open&&(s.g.id==='wwae'||s.g.id==='schaetz'||s.g.id==='quiz'||s.g.id==='mehr')){const n=Object.keys(ansOf(s,s.g.k)).length;if(n>=FIG.length&&c.revealing!==s.g.k){c.revealing=s.g.k;const kk=s.g.k;setTimeout(()=>{const s2=c.store.get();if(s2.g&&s2.g.k===kk&&s2.g.open)act(c,{wwae:'wwreveal',schaetz:'sreveal',quiz:'qreveal',mehr:'mreveal'}[s2.g.id])},1200)}}
